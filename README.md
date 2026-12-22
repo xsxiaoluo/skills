@@ -24,6 +24,8 @@ npx skills add xsxiaoluo/skills --skill token-optimization
 
 - [历史用量与缓存分析](skills/token-optimization/references/deep-audit.md)涵盖 Codex、Claude Code 和 CC Switch 的统计口径与去重方法。
 - [优化方法](skills/token-optimization/references/optimization-playbook.md)介绍如何减少工具返回、评估压缩阈值并保留交接信息。
-- [可选的 macOS 提醒](skills/token-optimization/references/uncached-alert.md)按 Codex 单次未缓存输入量提醒。默认关闭，安装技能不会注册 Hook，也不会改动已有提醒。只有单独启用后才发送本机通知。
+- [两种可选的 Codex 提醒](skills/token-optimization/references/uncached-alert.md)可以独立启用。上下文提醒在轮次结束时提示压缩门槛的 60%、75%、85%。macOS 缓存告警区分普通请求、首次请求及压缩相关用量，对突然零命中或高额未缓存输入分级通知。安装技能不会启用提醒。
+
+> 用 $token-optimization 核对这台机器的实际配置和模型收费档位，告诉我当前压缩门槛、建议值和依据。只预览上下文提醒，不改配置。
 
 诊断时无需提供密钥、完整配置或整份会话记录。分享样本前请去除个人信息和敏感内容。

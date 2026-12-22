@@ -1,6 +1,6 @@
 ---
 name: token-optimization
-description: 在保持任务质量的前提下降低 AI Token 消耗。用于排查用量异常、提示缓存命中率低、长对话膨胀或工具输出过大，也可按需比较历史用量。
+description: 在保持任务质量的前提下降低 AI Token 消耗。用于排查缓存命中率低、长对话或工具输出过大，比较历史用量，按计费档位评估压缩门槛，或选装 Codex 上下文提醒与缓存告警。
 ---
 
 # 优化 Token 消耗
@@ -16,8 +16,8 @@ description: 在保持任务质量的前提下降低 AI Token 消耗。用于排
 ## 按问题展开
 
 - 需要指定时段的用量、命中率、账号或路由对比，或要拆解历史上下文时，读[深度统计](references/deep-audit.md)相应章节。
-- 需要制定或实施具体的工具、规则、缓存、压缩或交接策略时，读[优化方法](references/optimization-playbook.md)相应章节。
-- 仅在用户主动询问或要求用量告警时读[可选的 Codex 本机提醒](references/uncached-alert.md)。默认不创建、注册或运行 Hook。已有同类提醒时保留原配置，避免重复通知。
+- 工具、规则、缓存或交接策略见[优化方法](references/optimization-playbook.md)。涉及长上下文费用、压缩或发现升档风险时，按其中“推算压缩门槛”核对执行机器。主动告知当前门槛、实际计费分界、建议值与依据，缺证据时说明无法确定哪一项。
+- 用户询问或要求提醒时读[可选的 Codex 提醒](references/uncached-alert.md)。上下文百分比提醒、缓存告警分别选装。默认不注册、不运行 Hook，已有同类实现就保留。
 
 ## 验证效果
 
