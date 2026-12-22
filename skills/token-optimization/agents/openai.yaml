@@ -1,0 +1,4 @@
+interface:
+  display_name: "优化 Token 消耗"
+  short_description: "先找可避免的重复工作，保留验收标准，按需分析历史用量和缓存"
+  default_prompt: "请用 $token-optimization 快速诊断一次，指出最值得先试的调整，以及如何验证质量没有下降。"
