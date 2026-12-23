@@ -19,7 +19,7 @@ description: 在保持任务质量的前提下降低 AI Token 消耗。用于排
 - 量化历史输入复用缺口、比较中转站或评估频繁压缩时，按[离线分析](references/deep-audit.md#离线分析)选用 `cache`、`relay` 或 `compact`。在本地计算，仅取摘要和必要样本。
 - 排查集中清零、估算缓存恢复或长上下文降档能省多少时，按[账单复算](references/deep-audit.md#账单复算)核对同一批请求。只算历史价差时无需探测当前配置。
 - 工具、定时任务、规则、缓存或交接策略见[优化方法](references/optimization-playbook.md)。评估压缩策略或发现当前升档风险时，按其中“推算压缩门槛”核对执行机器。主动告知当前门槛、实际计费分界、建议值与依据，缺证据时说明无法确定哪一项。
-- 用户询问或要求提醒时读[可选的 Codex 提醒](references/uncached-alert.md)。上下文百分比提醒、缓存告警分别选装。默认不注册、不运行 Hook，已有同类实现就保留。
+- 查询、安装、调整或停用 Hook 前读[可选的 Codex 提醒](references/uncached-alert.md)。上下文提醒、缓存告警分别选装。先核对本机注册、运行版本和 `$CODEX_HOME/token-optimization-hooks.json`。用户要求调整时只改本地配置，用 `scripts/register_hooks.py` 预览，再按授权生成或更新并核验。已有同类实现先查覆盖范围，避免重复注册。普通诊断不改 Hook。
 
 ## 验证效果
 

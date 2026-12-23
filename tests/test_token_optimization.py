@@ -30,15 +30,16 @@ class ReminderTest(unittest.TestCase):
         usage = dict(input_tokens=total, cached_input_tokens=cached)
         event = dict(self.event, token_usage=usage, **changes)
         self.process.reset_mock()
-        uncached_alert.handle(event, self.home)
-        context_reminder.handle(event, self.home)
+        uncached_alert.handle(event, self.home, register_hooks.DEFAULTS["cache"])
+        context_reminder.handle(event, self.home, register_hooks.DEFAULTS["context"])
         if self.process.called:
             self.process.assert_called_once()
-            return self.process.call_args.args[0][-1]
+            return self.process.call_args.args[0][-2]
 
     def stop(self, turn="turn"):
         with redirect_stdout(io.StringIO()) as output:
-            context_reminder.handle(dict(self.event, hook_event_name="Stop", turn_id=turn), self.home)
+            context_reminder.handle(dict(self.event, hook_event_name="Stop", turn_id=turn), self.home,
+                                    register_hooks.DEFAULTS["context"])
         if output.getvalue():
             return json.loads(output.getvalue())["systemMessage"]
 
@@ -47,13 +48,13 @@ class ReminderTest(unittest.TestCase):
         self.request(100000, 90000)
         self.assertEqual(self.request(50000, 0), "notice")
         self.assertEqual(self.request(50000, 0), "alert")
-        self.assertIn("上次命中率 0.0%", self.process.call_args.args[0][-2])
+        self.assertIn("上次命中率 0.0%", self.process.call_args.args[0][-3])
         self.request(100000, 99000)
         self.assertIsNone(self.request(49999, 0))
         self.request(100000, 99000)
         self.assertEqual(self.request(100000, 0), "alert")
-        self.assertIn("普通请求", self.process.call_args.args[0][-2])
-        self.assertIn("上次命中率 99.0%", self.process.call_args.args[0][-2])
+        self.assertIn("普通请求", self.process.call_args.args[0][-3])
+        self.assertIn("上次命中率 99.0%", self.process.call_args.args[0][-3])
 
     def test_nonzero(self):
         self.assertIsNone(self.request(200000, 100001))
@@ -130,7 +131,7 @@ class ReminderTest(unittest.TestCase):
         self.assertEqual(config["description"], "keep")
         self.assertEqual(config["hooks"]["Stop"][0], entry)
         for name in ("PostModelRequest", "PostCompact", "Stop"):
-            self.assertEqual(len(config["hooks"][name]), 2)
+            self.assertEqual(len(config["hooks"][name]), 2 if name == "Stop" else 1)
         run("context", "cache", "--apply")
         self.assertEqual(both, path.read_bytes())
 
