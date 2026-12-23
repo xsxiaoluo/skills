@@ -23,6 +23,8 @@ class TokenHooksTest(unittest.TestCase):
         self.config = self.home / "token-optimization-hooks.json"
         self.hooks = self.home / "hooks.json"
         self.entry = self.home / "context-handoff-hook.py"
+        self.toml = self.home / "config.toml"
+        self.toml.write_text("model_provider='custom'\n[model_providers.custom]\nrequires_openai_auth=false\n")
         self.enterContext(patch.dict(os.environ, CODEX_HOME=str(self.home)))
         self.enterContext(patch.object(sys, "platform", "darwin"))
         self.enterContext(patch.object(sys, "dont_write_bytecode", True))
@@ -44,7 +46,12 @@ class TokenHooksTest(unittest.TestCase):
 
     def send(self, total=100000, cached=0, session="alpha", hook="PostModelRequest", **extra):
         event = dict(hook_event_name=hook, session_id=session, turn_id="turn", kind="sampling",
-                     status="completed", token_usage=dict(input_tokens=total, cached_input_tokens=cached))
+                     status="completed", transcript_path=str(self.home / (session + ".jsonl")),
+                     token_usage=dict(input_tokens=total, cached_input_tokens=cached))
+        transcript = Path(event["transcript_path"])
+        if not transcript.exists():
+            transcript.write_text(json.dumps({"type": "session_meta", "payload": {
+                "session_id": session, "model_provider": "custom"}}) + "\n")
         event.update(extra)
         out = io.StringIO()
         self.popen.reset_mock()
@@ -109,6 +116,7 @@ class TokenHooksTest(unittest.TestCase):
         self.assertEqual(self.send(kind="background_compaction"), "")
         self.assertEqual(self.send(status="failed"), "")
         self.assertEqual(self.send(), "alert")
+
         self.assertEqual(self.send(hook="PostCompact"), "")
         self.assertEqual(self.send(), "")
         self.assertEqual(self.send(cached=None), "")
@@ -132,7 +140,7 @@ class TokenHooksTest(unittest.TestCase):
 
     def test_context_bands_legacy_state_and_compact(self):
         self.register("context", "--adopt", "--apply")
-        (self.home / "config.toml").write_text("model_context_window=272000\nmodel_auto_compact_token_limit=230000\n")
+        self.toml.write_text("model_context_window=272000\nmodel_auto_compact_token_limit=230000\n" + self.toml.read_text())
         (self.home / "context-handoff").mkdir()
         (self.home / "context-handoff/alpha.json").write_text('{"warned":[60]}')
         self.send(140000)
@@ -164,3 +172,36 @@ class TokenHooksTest(unittest.TestCase):
         with patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit):
             self.change("cache", remind_at=[5, 2])
         self.assertEqual(self.entry.read_bytes(), original)
+
+    def test_official_default_and_provider_switch_suppress_both_features(self):
+        self.register("context", "cache", "--apply")
+        original = self.toml.read_text()
+        self.toml.write_text("model_auto_compact_token_limit=100000\n")
+        self.assertEqual(self.send(250000, 1), "")
+        self.assertFalse((self.home / "uncached-alert").exists())
+        self.assertFalse((self.home / "context-reminder").exists())
+        self.toml.write_text("model_auto_compact_token_limit=100000\n" + original)
+        self.assertEqual(self.send(250000, 1), "alert")
+        self.toml.write_text("model_provider='openai'\nmodel_auto_compact_token_limit=100000\n")
+        self.assertEqual(self.send(hook="Stop"), "")
+        self.assertEqual(self.send(250000, 1), "")
+
+    def test_official_transcript_or_unknown_source_is_silent(self):
+        self.register("context", "cache", "--apply")
+        (self.home / "alpha.jsonl").write_text(json.dumps({"type": "session_meta", "payload": {
+            "id": "alpha", "model_provider": "openai"}}))
+        self.assertEqual(self.send(250000, 1), "")
+        self.assertEqual(self.send(250000, 1, transcript_path=None), "")
+        self.assertEqual(self.send(250000, 1, transcript_path=str(self.home / "missing")), "")
+        self.assertFalse((self.home / "uncached-alert").exists())
+        self.assertFalse((self.home / "context-reminder").exists())
+
+    def test_auth_flag_official_endpoint_and_active_profile(self):
+        self.register("cache", "--apply")
+        self.toml.write_text("model_provider='custom'\n[model_providers.custom]\nrequires_openai_auth=true")
+        self.assertEqual(self.send(250000, 1), "")
+        self.toml.write_text("model_provider='custom'\n[model_providers.custom]\nbase_url='https://api.openai.com/v1'")
+        self.assertEqual(self.send(250000, 1), "")
+        self.toml.write_text("profile='dev'\n[profiles.dev]\nmodel_provider='custom'\n[model_providers.custom]\n"
+                             "base_url='https://relay.example.org/v1'")
+        self.assertEqual(self.send(250000, 1), "alert")

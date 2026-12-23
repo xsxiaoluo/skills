@@ -83,5 +83,9 @@ def handle(event, home, settings):
 
 
 if __name__ == "__main__":
+    from provider_scope import applies
     from register_hooks import DEFAULTS
-    handle(json.load(sys.stdin), Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), DEFAULTS["context"])
+    event = json.load(sys.stdin)
+    home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    if applies(event, home):
+        handle(event, home, DEFAULTS["context"])

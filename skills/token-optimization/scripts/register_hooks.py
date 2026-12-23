@@ -35,15 +35,16 @@ if sys.version_info < (3, 11) and sys.executable != python:
     os.execv(python, [python, *sys.argv])
 
 sys.dont_write_bytecode = True
-from token_optimization_hooks import context_reminder, uncached_alert
+from token_optimization_hooks import context_reminder, provider_scope, uncached_alert
 
 settings = {settings}
 home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
 event = json.load(sys.stdin)
-if settings["context"]["enabled"]:
-    context_reminder.handle(event, home, settings["context"])
-if settings["cache"]["enabled"] and sys.platform == "darwin" and event.get("hook_event_name") != "Stop":
-    uncached_alert.handle(event, home, settings["cache"])
+if provider_scope.applies(event, home):
+    if settings["context"]["enabled"]:
+        context_reminder.handle(event, home, settings["context"])
+    if settings["cache"]["enabled"] and sys.platform == "darwin" and event.get("hook_event_name") != "Stop":
+        uncached_alert.handle(event, home, settings["cache"])
 '''
 
 
@@ -170,7 +171,7 @@ def main():
     update_registrations(config, entry, settings)
     if not path.exists() or args.features:
         publish(path, json.dumps(settings, indent=2) + "\n", args.apply)
-    for name in SOURCES.values():
+    for name in ("provider_scope.py", *SOURCES.values()):
         source = Path(__file__).resolve().with_name(name)
         publish(home / "token_optimization_hooks" / name, source.read_text(encoding="utf-8"), args.apply)
     launcher = LAUNCHER.format(marker=MARKER, python=sys.executable, settings=pformat(settings, sort_dicts=False))

@@ -126,5 +126,9 @@ def handle(event, home, settings):
 
 if __name__ == "__main__" and sys.platform == "darwin":
     # 旧版独立注册命令仍可执行。新安装由生成的入口统一调度。
+    from provider_scope import applies
     from register_hooks import DEFAULTS
-    handle(json.load(sys.stdin), Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"), DEFAULTS["cache"])
+    event = json.load(sys.stdin)
+    home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    if applies(event, home):
+        handle(event, home, DEFAULTS["cache"])
