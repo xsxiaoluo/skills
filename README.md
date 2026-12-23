@@ -22,6 +22,7 @@ npx skills add xsxiaoluo/skills --skill token-optimization
 
 > 用 $token-optimization 对比同一对话中两笔费用相差很大的请求，区分缓存未命中、输入变长和计费升档，标明哪些原因还缺证据。
 
+- [离线分析](skills/token-optimization/references/deep-audit.md#离线分析)使用 Python 3.11+ 标准库处理脱敏 JSON，可定位历史输入复用缺口、比较中转站实付与模拟费用、估算提前压缩是否划算。
 - [历史用量与缓存分析](skills/token-optimization/references/deep-audit.md)涵盖 Codex、Claude Code 和 CC Switch 的统计口径与去重方法。
 - [优化方法](skills/token-optimization/references/optimization-playbook.md)介绍如何减少工具返回、评估压缩阈值并保留交接信息。
 - [两种可选的 Codex 提醒](skills/token-optimization/references/uncached-alert.md)可以独立启用。上下文提醒在轮次结束时提示压缩门槛的 60%、75%、85%。macOS 缓存告警区分普通请求、首次请求及压缩相关用量，对突然零命中或高额未缓存输入分级通知。安装技能不会启用提醒。
